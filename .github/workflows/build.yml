@@ -1,0 +1,40 @@
+name: Build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Prepare package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Write-Host "=== Build-Ausgabe (VST3) ==="
+          Get-ChildItem build -Recurse -Directory -Filter "*.vst3" | ForEach-Object { Write-Host $_.FullName }
+          $bundles = Get-ChildItem build -Recurse -Directory -Filter "*.vst3" |
+            Where-Object { $_.FullName -match 'Release[\\/]VST3[\\/][^\\/]+\.vst3$' }
+          foreach ($b in $bundles) { Copy-Item $b.FullName -Destination package -Recurse }
+          Write-Host "=== Ordnerstruktur ==="
+          tree package /F
+          if (-not (Get-ChildItem package -Directory)) { Write-Error "Kein .vst3-Ordner gefunden"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Earo-StutterVox-VST3
+          path: package/
+          if-no-files-found: error
+
+      - name: Upload Standalone
+        uses: actions/upload-artifact@v4
+        with:
+          name: Earo-StutterVox-Standalone
+          path: build/EaroStutterVox_artefacts/Release/Standalone/
+          if-no-files-found: error
