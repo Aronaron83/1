@@ -1,40 +1,48 @@
-name: Build
-on: [push, workflow_dispatch]
+name: build
+
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
+
+    env:
+      # TODO: URL zu einem libobs-SDK (OBS 33, Windows x64, ZIP) eintragen.
+      # Ohne diesen Wert bricht der Workflow mit einer klaren Meldung ab.
+      OBS_SDK_URL: ""
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Repo mit Submodulen holen
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Configure
-        run: cmake -B build -A x64
-
-      - name: Build
-        run: cmake --build build --config Release --parallel
-
-      - name: Prepare package
+      - name: Pruefen ob SDK-URL gesetzt ist
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package | Out-Null
-          Write-Host "=== Build-Ausgabe (VST3) ==="
-          Get-ChildItem build -Recurse -Directory -Filter "*.vst3" | ForEach-Object { Write-Host $_.FullName }
-          $bundles = Get-ChildItem build -Recurse -Directory -Filter "*.vst3" |
-            Where-Object { $_.FullName -match 'Release[\\/]VST3[\\/][^\\/]+\.vst3$' }
-          foreach ($b in $bundles) { Copy-Item $b.FullName -Destination package -Recurse }
-          Write-Host "=== Ordnerstruktur ==="
-          tree package /F
-          if (-not (Get-ChildItem package -Directory)) { Write-Error "Kein .vst3-Ordner gefunden"; exit 1 }
+          if (-not $env:OBS_SDK_URL) {
+            Write-Error "OBS_SDK_URL ist leer. Bitte in .github/workflows/build.yml eintragen."
+            exit 1
+          }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Earo-StutterVox-VST3
-          path: package/
-          if-no-files-found: error
+      - name: libobs-SDK herunterladen
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri $env:OBS_SDK_URL -OutFile sdk.zip
+          Expand-Archive -Path sdk.zip -DestinationPath C:\obs-sdk
 
-      - name: Upload Standalone
+      - name: CMake konfigurieren
+        shell: pwsh
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="C:\obs-sdk"
+
+      - name: Bauen
+        shell: pwsh
+        run: cmake --build build --config RelWithDebInfo
+
+      - name: Ergebnis hochladen
         uses: actions/upload-artifact@v4
         with:
-          name: Earo-StutterVox-Standalone
-          path: build/EaroStutterVox_artefacts/Release/Standalone/
-          if-no-files-found: error
+          name: win-capture-audio
+          path: release/
