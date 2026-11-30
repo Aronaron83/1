@@ -1,0 +1,45 @@
+{
+"dependencies": {
+"obs-studio": {
+"version": "33.0.1",
+"baseUrl": "https://github.com/obsproject/obs-studio/archive/refs/tags",
+"label": "OBS sources",
+"hashes": {
+"macos": "HASH_VON_OBS_STUDIO_RELEASE_33_0_1_EINTRAGEN",
+"windows-x64": "HASH_VON_OBS_STUDIO_RELEASE_33_0_1_EINTRAGEN"
+}
+},
+"prebuilt": {
+"version": "DATUM_DER_OBS_DEPS_VERSION_FUER_33_0_1",
+"baseUrl": "https://github.com/obsproject/obs-deps/releases/download",
+"label": "Pre-Built obs-deps",
+"hashes": {
+"macos": "HASH_EINTRAGEN",
+"windows-x64": "HASH_EINTRAGEN"
+}
+},
+"qt6": {
+"version": "DATUM_DER_OBS_DEPS_VERSION_FUER_33_0_1",
+"baseUrl": "https://github.com/obsproject/obs-deps/releases/download",
+"label": "Pre-Built Qt6",
+"hashes": {
+"macos": "HASH_EINTRAGEN",
+"windows-x64": "HASH_EINTRAGEN"
+},
+"debugSymbols": {
+"windows-x64": "HASH_EINTRAGEN"
+}
+}
+},
+"platformConfig": {
+"macos": {
+"bundleId": "com.example.win-capture-audio"
+}
+},
+"name": "win-capture-audio",
+"displayName": "Application Audio Output Capture",
+"version": "2.2.3",
+"author": "bozbez",
+"website": "https://github.com/bozbez/win-capture-audio",
+"email": "me@example.com"
+}
